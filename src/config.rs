@@ -35,6 +35,10 @@ fn default_command() -> Vec<String> {
     Vec::new()
 }
 
+fn default_disable_when_fullscreen() -> bool {
+    true
+}
+
 fn from_hex<'de, D>(deserializer: D) -> Result<u32, D::Error>
 where
     D: Deserializer<'de>,
@@ -77,6 +81,8 @@ pub struct CornerConfig {
     pub timeout_ms: u16,
     #[serde(default = "default_color", deserialize_with = "from_hex")]
     pub color: u32,
+    #[serde(default = "default_disable_when_fullscreen")]
+    pub disable_when_fullscreen: bool,
 }
 
 #[derive(Clone, Debug, Deserialize)]
