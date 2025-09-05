@@ -7,11 +7,13 @@ use std::{
         Arc, Mutex,
     },
     time::{Duration, Instant},
+    env,
 };
 
 use anyhow::Result;
 use regex::Regex;
 use tracing::{debug, info};
+use serde_json::{Value, from_slice};
 
 use crate::config::CornerConfig;
 
@@ -66,12 +68,16 @@ impl Corner {
                 }
                 Err(_error) => {
                     if let Some(event) = last_event {
-                        if event == CornerEvent::Enter {
-                            self.execute_command(&self.config.enter_command)?;
-                        } else if event == CornerEvent::Leave {
-                            self.execute_command(&self.config.exit_command)?;
+                        if self.config.disable_when_fullscreen && self.is_fullscreen() {
+                            debug!("In fullscreen mode");
+                        } else {
+                            if event == CornerEvent::Enter {
+                                self.execute_command(&self.config.enter_command)?;
+                            } else if event == CornerEvent::Leave {
+                                self.execute_command(&self.config.exit_command)?;
+                            }
+                            command_done_at = Some(Instant::now());
                         }
-                        command_done_at = Some(Instant::now());
                     }
                     last_event = None;
                 }
@@ -106,6 +112,30 @@ impl Corner {
             .as_ref()
             .map(|regex| regex.is_match(description))
             .unwrap_or(true)
+    }
+
+    pub fn is_fullscreen(&self) -> bool {
+        let desktop = env::var("XDG_CURRENT_DESKTOP")
+            .ok()
+            .map(|s| s.to_lowercase());
+        match desktop.as_deref() {
+            Some("hyprland") => {
+                let status = Command::new("hyprctl")
+                    .args(["activewindow", "-j"])
+                    .output()
+                    .ok()
+                    .and_then(|output| from_slice::<Value>(&output.stdout).ok())
+                    .unwrap()
+                    .get("fullscreen")
+                    .and_then(|v| v.as_i64());
+                return status == Some(2);
+            },
+            Some("sway") => {
+                // TODO: add sway equivalent
+                return false;
+            },
+            _ => false
+        }
     }
 
     fn execute_command(&self, command: &[String]) -> Result<()> {

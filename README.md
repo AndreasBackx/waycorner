@@ -81,6 +81,9 @@ timeout_ms = 250  # default
 # (Useful for debugging purposes when setting up several hot corners.)
 color = "#FFFF0000"  # default
 
+# Whether waycorner should work when fullscreen
+disable_when_fullscreen = true  # default
+
 # Optional output config to specify what output to use.
 [main-monitor.output]
 # Regex to match output descriptions on.
